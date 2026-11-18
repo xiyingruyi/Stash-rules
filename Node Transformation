@@ -1,0 +1,76 @@
+// 普通文件(type: file)：把组合订阅节点写成 proxies 段插到最前面
+// 纯文本拼接，不整份 YAML 往返 → 原有注释、缩进、键顺序、CRLF 全部保留
+const COLLECTION_NAME = 'VPS' // ← 只改这一行
+const INCLUDE_UNSUPPORTED = false // 订阅里有 mihomo 不支持的协议时，是否也强行写入
+
+const raw = $content || ($files && $files[0]) || ''
+const text = raw.replace(/^\uFEFF/, '')
+const crlf = text.includes('\r\n')
+const eol = crlf ? '\r' : ''
+
+const nodes = await produceArtifact({
+  type: 'collection', // 单条订阅改成 'subscription'
+  name: COLLECTION_NAME,
+  platform: 'mihomo',
+  produceType: 'internal',
+  produceOpts: {
+    'delete-underscore-fields': true,
+    'include-unsupported-proxy': INCLUDE_UNSUPPORTED,
+  },
+})
+
+if (!Array.isArray(nodes) || nodes.length === 0) {
+  throw new Error(`组合订阅「${COLLECTION_NAME}」没产出节点，先确认名字对不对`)
+}
+
+// mihomo 不允许节点重名：组内去重
+const seen = new Set()
+const fresh = nodes.filter((n) => {
+  if (!n || !n.name || seen.has(n.name)) return false
+  seen.add(n.name)
+  return true
+})
+
+// 顺手跳过和文件里已有 proxies 同名的（只读解析，不影响输出排版）
+try {
+  const parsed = ProxyUtils.yaml.safeLoad(text) || {}
+  const existed = new Set(
+    (Array.isArray(parsed.proxies) ? parsed.proxies : []).map((p) => p && p.name),
+  )
+  for (let i = fresh.length - 1; i >= 0; i--) {
+    if (existed.has(fresh[i].name)) fresh.splice(i, 1)
+  }
+} catch (e) {}
+
+const block = ProxyUtils.yaml.dump({ proxies: fresh }, { lineWidth: 0 }).replace(/\r?\n$/, '')
+const items = block.split('\n').slice(1).filter((l) => l.trim() !== '')
+
+const hasKey = /^proxies:/m.test(text)
+const emptyBlock = text.match(/^proxies:[ \t]*\r?$/m)
+
+let out
+if (!hasKey) {
+  out = crlf ? `${block}\r\n${text}` : `${block}\n${text}`
+} else if (emptyBlock) {
+  // 已有块状 proxies: 段 → 插在该段第一项之前
+  const lines = text.split('\n')
+  const keyAt = lines.findIndex((l) => /^proxies:[ \t]*\r?$/.test(l))
+  let indent = 2
+  for (let i = keyAt + 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue
+    const m = lines[i].match(/^(\s*)- /)
+    if (m) indent = m[1].length
+    break
+  }
+  const shift = indent - 2
+  const padded = items.map((l) => (shift > 0 ? ' '.repeat(shift) : '') + l + eol)
+  lines.splice(keyAt + 1, 0, ...padded)
+  out = lines.join('\n')
+} else {
+  throw new Error(
+    '文件里已有顶层 proxies 键但不是块状列表（如 proxies: [...]），先改掉，避免出现两个 proxies 键',
+  )
+}
+
+$content = out
+console.log(`[前置节点] ${COLLECTION_NAME}: 写入 ${fresh.length} 个节点，文件共 ${out.split('\n').length} 行`)
