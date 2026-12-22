@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Tools · GitHub 加速 / sub2api 转卡密</title>
+  <meta name="description" content="本地双工具：GitHub 资源加速器 + sub2api 导出 JSON 批量转可回导卡密。同一界面切换，全程浏览器本地完成。" />
+  <style>
+
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #21262d;
+      --surface-3: #010409;
+      --border: #30363d;
+      --border-soft: rgba(139, 148, 158, 0.22);
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --dimmer: #484f58;
+      --accent: #7c3aed;
+      --accent-2: #a855f7;
+      --accent-3: #c084fc;
+      --blue: #58a6ff;
+      --green: #3fb950;
+      --orange: #f97316;
+      --red: #f87171;
+      --grad: linear-gradient(135deg, #a855f7 0%, #60a5fa 55%, #34d399 100%);
+      --shadow: 0 32px 100px rgba(1, 4, 9, 0.48);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --content-width: 1160px;
+      --section-gap: clamp(72px, 8vw, 112px);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      --mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      min-height: 100%;
+      background: var(--bg);
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font);
+      color: var(--text);
+      line-height: 1.68;
+      background:
+        radial-gradient(ellipse at 28% 8%, rgba(124, 58, 237, 0.28) 0%, transparent 42%),
+        radial-gradient(ellipse at 76% 28%, rgba(88, 166, 255, 0.18) 0%, transparent 46%),
+        radial-gradient(ellipse at 50% 82%, rgba(52, 211, 153, 0.11) 0%, transparent 46%),
+        var(--bg);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(48, 54, 61, 0.42) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(48, 54, 61, 0.42) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+      opacity: 0.62;
+    }
+
+    button,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      width: min(1280px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 30px 0 64px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: clamp(54px, 8vw, 96px);
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: white;
+      font: 800 13px/1 var(--mono);
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      box-shadow: 0 0 40px rgba(168, 85, 247, 0.48);
+    }
+
+    .hero {
+      display: grid;
+      justify-items: center;
+      text-align: center;
+      margin-bottom: 56px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(168, 85, 247, 0.32);
+      background: rgba(124, 58, 237, 0.14);
+      color: var(--accent-3);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 18px rgba(63, 185, 80, 0.82);
+    }
+
+    h1 {
+      max-width: var(--content-width);
+      margin: 20px 0 16px;
+      font-size: clamp(46px, 7.2vw, 96px);
+      line-height: 1.08;
+      letter-spacing: -0.055em;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .gradient-text {
+      background: var(--grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      max-width: 900px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(17px, 2vw, 21px);
+      line-height: 1.9;
+      text-wrap: pretty;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 26px;
+      width: 100%;
+    }
+
+    .hero-main-btn {
+      min-width: min(420px, 86vw);
+      padding: 0 36px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .btn {
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(168, 85, 247, 0.54);
+      background: #262c36;
+    }
+
+    .btn.primary {
+      color: #fff;
+      border-color: rgba(168, 85, 247, 0.5);
+      background: linear-gradient(135deg, var(--accent), #2563eb);
+      box-shadow: 0 16px 48px rgba(124, 58, 237, 0.26);
+    }
+
+    .btn.ghost {
+      color: var(--accent-3);
+      background: rgba(124, 58, 237, 0.12);
+    }
+
+    .icon {
+      width: 17px;
+      height: 17px;
+      display: inline-block;
+      color: currentColor;
+    }
+
+    .page-section {
+      width: min(100%, var(--content-width));
+      margin: 0 auto;
+    }
+
+    .page-section + .page-section {
+      margin-top: var(--section-gap);
+    }
+
+    .tool-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+      margin-top: 0;
+    }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(22, 27, 34, 0.94), rgba(13, 17, 23, 0.88));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 58px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      background:
+        linear-gradient(90deg, rgba(168, 85, 247, 0.08), transparent 38%),
+        rgba(22, 27, 34, 0.78);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-title .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.7);
+    }
+
+    .panel-meta {
+      color: var(--dimmer);
+      font: 12px/1 var(--mono);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .input-area {
+      padding: 18px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      resize: vertical;
+      padding: 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      outline: none;
+      color: var(--text);
+      background: #010409;
+      font: 14px/1.9 var(--mono);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    textarea:focus {
+      border-color: rgba(168, 85, 247, 0.6);
+      box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.12);
+    }
+
+    textarea::placeholder {
+      color: #6e7681;
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+
+
+    .result-list {
+      min-height: 240px;
+      padding: 18px;
+    }
+
+    .output-panel[hidden] {
+      display: none;
+    }
+
+    .result-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-2);
+      border-radius: 0 14px 14px 0;
+      background: rgba(1, 4, 9, 0.58);
+      padding: 14px;
+    }
+
+    .result-card + .result-card {
+      margin-top: 12px;
+    }
+
+    .source-url {
+      margin-bottom: 12px;
+      color: var(--muted);
+      font: 12px/1.55 var(--mono);
+      word-break: break-all;
+    }
+
+    .result-item {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid rgba(48, 54, 61, 0.8);
+      border-radius: 12px;
+      background: rgba(22, 27, 34, 0.76);
+    }
+
+    .result-item + .result-item {
+      margin-top: 10px;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .result-name {
+      color: var(--text);
+      font-weight: 760;
+      font-size: 14px;
+    }
+
+    .result-hint {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .copy {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      color: var(--blue);
+      background: rgba(88, 166, 255, 0.1);
+      border: 1px solid rgba(88, 166, 255, 0.2);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .url {
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: #c9d1d9;
+      background: #010409;
+      border: 1px solid rgba(48, 54, 61, 0.85);
+      font: 12px/1.6 var(--mono);
+      word-break: break-all;
+      cursor: pointer;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      max-width: 100%;
+      margin: 0;
+    }
+
+    .feature {
+      position: relative;
+      min-height: 168px;
+      padding: 28px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: rgba(22, 27, 34, 0.82);
+      overflow: hidden;
+    }
+
+    .feature::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(168, 85, 247, 0.55), transparent);
+    }
+
+    .feature .tag {
+      display: inline-flex;
+      margin-bottom: 14px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font: 700 11px/1 var(--mono);
+      color: var(--accent-3);
+      background: rgba(168, 85, 247, 0.13);
+    }
+
+    .feature h3 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .feature p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.86;
+    }
+
+    .section-head {
+      display: grid;
+      justify-items: center;
+      text-align: center;
+      max-width: 920px;
+      margin: 0 auto 28px;
+    }
+
+    .section-head h2 {
+      margin: 12px 0 0;
+      font-size: clamp(32px, 4.4vw, 58px);
+      line-height: 1.16;
+      letter-spacing: -0.04em;
+    }
+
+    .section-head p {
+      max-width: 860px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.9;
+    }
+
+    .code-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #010409;
+      box-shadow: var(--shadow);
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 48px;
+      padding: 0 16px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      font: 12px/1 var(--mono);
+    }
+
+    pre {
+      margin: 0;
+      padding: 18px;
+      overflow: auto;
+      color: #e6edf3;
+      font: 13px/1.85 var(--mono);
+    }
+
+    .cm { color: var(--dimmer); }
+    .cp { color: var(--green); }
+    .cc { color: var(--blue); }
+    .ca { color: var(--accent-3); }
+    .cs { color: var(--orange); }
+
+    .steps {
+      display: grid;
+      gap: 0;
+      max-width: 100%;
+      margin: 0 auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(22, 27, 34, 0.82);
+      overflow: hidden;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 46px 1fr;
+      gap: 22px;
+      padding: 30px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step:last-child {
+      border-bottom: 0;
+    }
+
+    .step-num {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      font: 800 14px/1 var(--mono);
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+    }
+
+    .step h3 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    .step p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.86;
+    }
+
+    .footer {
+      max-width: var(--content-width);
+      margin-top: 70px;
+      margin-right: auto;
+      margin-left: auto;
+      padding-top: 22px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      color: var(--dimmer);
+      font-size: 13px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 10;
+      transform: translate(-50%, 18px);
+      opacity: 0;
+      max-width: min(520px, calc(100% - 36px));
+      padding: 12px 15px;
+      border: 1px solid rgba(168, 85, 247, 0.28);
+      border-radius: 999px;
+      color: var(--text);
+      background: rgba(13, 17, 23, 0.92);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 1040px) {
+      .tool-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        width: min(100% - 24px, 1280px);
+        padding-top: 20px;
+      }
+
+      .topbar {
+        margin-bottom: 48px;
+      }
+
+      h1 {
+        font-size: clamp(34px, 10.4vw, 54px);
+        letter-spacing: -0.045em;
+      }
+
+      .panel-head,
+      .result-row,
+      .footer {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .button-row {
+        grid-template-columns: 1fr;
+      }
+
+      textarea,
+      .result-list {
+        min-height: 220px;
+      }
+
+      pre {
+        font-size: 12px;
+      }
+    }
+
+.dropzone {
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed rgba(139, 148, 158, 0.45);
+      outline: none;
+      color: var(--muted);
+      background: #010409;
+      cursor: pointer;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      text-align: center;
+    }
+
+    .dropzone:hover,
+    .dropzone:focus-visible,
+    .dropzone.drag {
+      border-color: rgba(168, 85, 247, 0.6);
+      box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.12);
+      background: rgba(124, 58, 237, 0.06);
+    }
+
+    .dropzone h3 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .dropzone p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .dropzone strong { color: var(--accent-3); }
+
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .options-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .options-row input {
+      accent-color: var(--accent-2);
+      width: 15px;
+      height: 15px;
+    }
+
+    .options-row code {
+      font: 12px/1 var(--mono);
+      color: var(--blue);
+      background: rgba(88, 166, 255, 0.1);
+      border: 1px solid rgba(88, 166, 255, 0.16);
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    input[type="file"] { display: none; }
+
+    .result-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-2);
+      border-radius: 0 14px 14px 0;
+      background: rgba(1, 4, 9, 0.58);
+      padding: 14px;
+    }
+
+    .result-card + .result-card { margin-top: 12px; }
+    .result-card.is-error { border-left-color: var(--red); }
+    .result-card.is-pending { border-left-color: var(--dimmer); }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .result-name {
+      color: var(--text);
+      font-weight: 760;
+      font-size: 14px;
+      font-family: var(--mono);
+      word-break: break-all;
+    }
+
+    .result-hint {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .result-hint.ok { color: var(--green); }
+    .result-hint.err { color: var(--red); }
+
+    .preview-box {
+      margin-top: 0;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      border-radius: 10px;
+      color: #c9d1d9;
+      background: #010409;
+      border: 1px solid rgba(48, 54, 61, 0.85);
+      font: 12px/1.65 var(--mono);
+      word-break: break-all;
+      white-space: pre-wrap;
+      max-height: 280px;
+      min-height: 120px;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+
+    .preview-box::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    .preview-box::-webkit-scrollbar-thumb {
+      background: rgba(110, 118, 129, 0.55);
+      border-radius: 999px;
+    }
+
+    .copy:hover {
+      background: rgba(88, 166, 255, 0.18);
+    }
+
+    .copy.is-primary {
+      color: #fff;
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.9), rgba(59, 130, 246, 0.9));
+      border-color: transparent;
+    }
+
+    .copy.is-primary:hover {
+      filter: brightness(1.06);
+    }
+
+
+
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font: 700 11px/1 var(--mono);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .badge.ok {
+      color: #86efac;
+      background: rgba(63, 185, 80, 0.14);
+      border: 1px solid rgba(63, 185, 80, 0.28);
+    }
+
+    .badge.err {
+      color: #fca5a5;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.28);
+    }
+
+    .badge.pending {
+      color: var(--muted);
+      background: rgba(139, 148, 158, 0.1);
+      border: 1px solid rgba(139, 148, 158, 0.2);
+    }
+
+    .empty-state {
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+      color: var(--dimmer);
+      font-size: 14px;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .action-cluster {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+
+    /* ===== mode switcher in hero ===== */
+    .mode-switch {
+      display: flex;
+      justify-content: center;
+      width: min(640px, 92vw);
+      margin: 26px auto 0;
+      padding: 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(48, 54, 61, 0.95);
+      background: rgba(1, 4, 9, 0.55);
+      box-shadow: 0 16px 48px rgba(2, 6, 23, 0.35);
+      gap: 6px;
+    }
+
+    .mode-switch button {
+      flex: 1;
+      min-height: 48px;
+      border: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: 0.01em;
+      color: var(--muted);
+      background: transparent;
+      transition: color .15s ease, background .15s ease, box-shadow .15s ease, transform .15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .mode-switch button:hover {
+      color: var(--text);
+      background: rgba(88, 166, 255, 0.08);
+    }
+
+    .mode-switch button.active {
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #2563eb);
+      box-shadow: 0 16px 48px rgba(124, 58, 237, 0.26);
+    }
+
+    .mode-panel[hidden] { display: none !important; }
+
+    /* simplify topbar: brand only, no multi-page nav */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+.result-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .result-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .result-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .result-name {
+      color: var(--text);
+      font-weight: 760;
+      font-size: 14px;
+      word-break: break-all;
+    }
+
+    .result-hint {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    
+  </style>
+</head>
+<body>
+<style>
+.siteheader{position:sticky;top:0;z-index:200;backdrop-filter:blur(10px);background:rgba(13,17,23,.78);border-bottom:1px solid #30363d;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif}
+.siteheader .in{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#e6edf3;font-weight:800;font-size:16px;letter-spacing:.02em}
+.brand .logo{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font:800 12px/1 ui-monospace,Menlo,monospace;background:linear-gradient(135deg,#a855f7,#60a5fa 55%,#34d399);box-shadow:0 0 22px rgba(168,85,247,.45)}
+.brand .dim{color:#8b949e;font-weight:600}
+.siteheader nav{margin-left:auto;display:flex;gap:6px}
+.siteheader nav a{padding:7px 16px;border-radius:999px;color:#8b949e;text-decoration:none;font-weight:600;font-size:14px}
+.siteheader nav a:hover{color:#e6edf3;background:#21262d}
+.siteheader nav a.on{color:#fff;background:linear-gradient(135deg,#7c3aed,#2563eb);box-shadow:0 4px 16px rgba(124,58,237,.4)}
+.sitefooter{position:relative;z-index:1;text-align:center;color:#6e7681;font-size:13px;padding:34px 16px 40px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+</style>
+<header class="siteheader"><div class="in"><a class="brand" href="/"><span class="logo">2K</span>278154<span class="dim">.xyz</span></a><nav><a href="/">2048 游戏</a><a href="/github/" class="on">GitHub 工具</a></nav></div></header>
+
+  <main class="page">
+    <nav class="topbar" aria-label="产品标识">
+      <span class="mark">LT</span>
+      <span>Local Tools</span>
+    </nav>
+
+    <header class="hero">
+      <span class="pill" id="heroPill">GitHub 暗紫渐变 · CDN 转换工具</span>
+      <h1><span class="gradient-text" id="heroTitle">GitHub 资源加速器</span></h1>
+      <p class="subtitle" id="heroSubtitle">粘贴 GitHub Raw、Blob、Gist 或已转换的 CDN 地址，一次生成可复制的加速链接。适合下载脚本、静态资源、版本清单和开源项目依赖。</p>
+
+      <div class="mode-switch" role="tablist" aria-label="功能切换">
+        <button type="button" role="tab" data-mode="github" class="active" aria-selected="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2L3 7v5c0 5 3.5 9.5 9 11 5.5-1.5 9-6 9-11V7l-9-5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          GitHub 加速
+        </button>
+        <button type="button" role="tab" data-mode="json" aria-selected="false">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 7h8M8 12h8M8 17h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.8"/></svg>
+          sub2api 转卡密
+        </button>
+      </div>
+    </header>
+
+    <!-- ===== GitHub mode ===== -->
+    <section class="page-section input-section mode-panel" id="modeGithub" aria-labelledby="ghInputTitle">
+      <div class="tool-panel" aria-label="链接转换器">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" id="ghInputTitle"><span class="dot"></span>输入 GitHub 链接</h2>
+            <span class="panel-meta">RAW / BLOB / GIST / CDN</span>
+          </div>
+          <div class="input-area">
+            <textarea id="ghInput" spellcheck="false" placeholder="每行一个链接，例如：
+https://raw.githubusercontent.com/user/repo/main/file.js
+https://github.com/user/repo/blob/main/file.css
+https://cdn.jsdelivr.net/gh/user/repo@main/file.json"></textarea>
+            <div class="button-row">
+              <button class="btn primary" type="button" id="ghConvert">智能转换</button>
+              <button class="btn" type="button" id="ghPurge">刷新缓存</button>
+              <button class="btn" type="button" id="ghReset">清空</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel output-panel" id="ghOutputPanel" hidden>
+          <div class="panel-head">
+            <h2 class="panel-title"><span class="dot"></span>转换结果</h2>
+            <span class="panel-meta" id="ghResultCount">0 RESULTS</span>
+          </div>
+          <div id="ghResults" class="result-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== JSON mode ===== -->
+    <section class="page-section input-section mode-panel" id="modeJson" hidden aria-labelledby="jsonInputTitle">
+      <div class="tool-panel" aria-label="sub2api JSON 转换器">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title" id="jsonInputTitle"><span class="dot"></span>导入 sub2api 导出 JSON</h2>
+            <span class="panel-meta">SUB2API-DATA · 一行一账号 · 可回导</span>
+          </div>
+          <div class="input-area">
+            <div id="jsonDrop" class="dropzone" tabindex="0" role="button" aria-label="选择或拖入 sub2api 导出的 JSON 文件">
+              <div>
+                <h3>拖入 sub2api 导出的 <strong>.json</strong></h3>
+                <p>支持多选 · 如 <code>sub2api-data-*.json</code> · 文件仅在本地处理，不上传服务器</p>
+              </div>
+            </div>
+            <input id="jsonFile" type="file" accept=".json,application/json,text/json,.txt,text/plain" multiple />
+
+            <div class="options-row">
+              <label><input id="jsonKeepNewline" type="checkbox" checked /> 下载内容末尾保留换行</label>
+              <label><input id="jsonSuffix" type="checkbox" checked /> 下载名加 <code>-cards</code> 后缀</label>
+            </div>
+            <p style="margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.7;">
+              专用于 <strong>sub2api</strong> 账号导出包：每个账号压成<strong>一行完整数据包</strong>
+              （<code>type: sub2api-data</code> + <code>proxies</code> + <code>accounts</code>）。
+              对 Grok OAuth 会自动补全 <code>credentials.expires_at / client_id / base_url</code>
+              （避免导入后因缺过期时间而强制 refresh 导致 <code>invalid_grant</code>）。
+              <code>.txt</code> 适合发卡；<code>.json</code> 适合导入 sub2api。
+            </p>
+
+            <div class="button-row" style="grid-template-columns: 1fr 1fr;">
+              <button class="btn primary" type="button" id="jsonConvert" disabled>智能转换</button>
+              <button class="btn" type="button" id="jsonReset" disabled>清空</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel output-panel" id="jsonOutputPanel" hidden>
+          <div class="panel-head">
+            <h2 class="panel-title"><span class="dot"></span>sub2api 卡密结果</h2>
+            <span class="panel-meta" id="jsonResultCount">0 RESULTS</span>
+          </div>
+          <div id="jsonResults" class="result-list"></div>
+        </div>
+      </div>
+    </section>
+
+<section id="descGithub" class="page-section mode-desc description-section" aria-labelledby="descriptionTitle">
+      <div class="section-head">
+        <span class="pill">能力描述</span>
+        <h2 id="descriptionTitle">围绕 GitHub 资源链接的<span class="gradient-text">快速处理</span></h2>
+        <p>识别常见 GitHub 地址格式，生成可复制的加速链接；没有输入时，结果区保持收起。</p>
+      </div>
+      <div class="feature-grid" aria-label="核心能力">
+        <article class="feature">
+          <span class="tag">01</span>
+          <h3>CDN 加速转换</h3>
+          <p>将 GitHub 原始资源转换为多线路 CDN 地址，覆盖常用脚本、样式、版本清单和静态文件。</p>
+        </article>
+        <article class="feature">
+          <span class="tag">02</span>
+          <h3>反向解析</h3>
+          <p>输入 jsDelivr 或 jsdmirror 链接时，自动还原为 GitHub Raw 与 Blob 查看地址。</p>
+        </article>
+        <article class="feature">
+          <span class="tag">03</span>
+          <h3>缓存刷新</h3>
+          <p>对支持的 jsDelivr 地址发起刷新请求，便于在资源更新后拿到最新文件。</p>
+        </article>
+      </div>
+    </section>
+
+<section hidden id="descJson" class="page-section mode-desc description-section" aria-labelledby="descriptionTitle">
+      <div class="section-head">
+        <span class="pill">sub2api 专用</span>
+        <h2 id="descriptionTitle">sub2api 导出 JSON 的<span class="gradient-text">卡密转换</span></h2>
+        <p>
+          本工具面向 <strong>sub2api</strong> 管理后台「导出数据」得到的
+          <code>sub2api-data</code> JSON 文件。把多账号导出包拆成「一行一账号」的完整数据包，
+          既可给第三方卡密平台发货，也可再导回 sub2api。全程浏览器本地完成，不上传服务器。
+        </p>
+      </div>
+      <div class="feature-grid" aria-label="核心能力">
+        <article class="feature">
+          <span class="tag">01</span>
+          <h3>识别 sub2api 导出包</h3>
+          <p>读取含 <code>type: sub2api-data</code> 与 <code>accounts[]</code> 的官方导出结构，按账号拆分；也兼容已转换的 NDJSON 卡密再规范化。</p>
+        </article>
+        <article class="feature">
+          <span class="tag">02</span>
+          <h3>可回导 sub2api 格式</h3>
+          <p>每行保留 <code>type / version / proxies / accounts</code>，符合 sub2api「导入数据」校验，不是裸账号对象。</p>
+        </article>
+        <article class="feature">
+          <span class="tag">03</span>
+          <h3>TXT / JSON 双下载</h3>
+          <p><code>.txt</code> 适合发卡平台按行库存；<code>.json</code> 适合单行保存后直接在 sub2api 导入。内容相同，扩展名与 MIME 不同。</p>
+        </article>
+      </div>
+    </section>
+
+<section id="stepsGithub" class="page-section mode-steps steps-section" aria-labelledby="stepsTitle">
+      <div class="section-head">
+        <span class="pill">使用步骤</span>
+        <h2 id="stepsTitle">从粘贴到复制，<span class="gradient-text">三步完成</span></h2>
+      </div>
+
+      <div class="steps" aria-label="使用步骤">
+        <article class="step">
+          <span class="step-num">1</span>
+          <div>
+            <h3>粘贴一个或多个 GitHub 资源链接</h3>
+            <p>每行一个链接。支持 Raw、Blob、Gist、GitHub Pages、仓库页面和已转换的 CDN 地址。</p>
+          </div>
+        </article>
+        <article class="step">
+          <span class="step-num">2</span>
+          <div>
+            <h3>点击智能转换</h3>
+            <p>工具会识别链接类型，生成国内镜像、海外优选、标准 CDN 与 ghfast 代理地址。</p>
+          </div>
+        </article>
+        <article class="step">
+          <span class="step-num">3</span>
+          <div>
+            <h3>复制结果或刷新缓存</h3>
+            <p>结果地址可一键复制；当资源更新但 CDN 未同步时，可对支持的地址触发缓存刷新。</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+<section hidden id="stepsJson" class="page-section mode-steps steps-section" aria-labelledby="stepsTitle">
+      <div class="section-head">
+        <span class="pill">使用步骤</span>
+        <h2 id="stepsTitle">sub2api JSON 转换，<span class="gradient-text">三步完成</span></h2>
+      </div>
+
+      <div class="steps" aria-label="使用步骤">
+        <article class="step">
+          <span class="step-num">1</span>
+          <div>
+            <h3>上传 sub2api 导出 JSON</h3>
+            <p>在 sub2api 后台账号管理中「导出数据」，将得到的 <code>sub2api-data-*.json</code> 拖入本页（支持多选）。</p>
+          </div>
+        </article>
+        <article class="step">
+          <span class="step-num">2</span>
+          <div>
+            <h3>点击智能转换</h3>
+            <p>每个账号打成一行完整 <code>sub2api-data</code> 数据包，并校验可导入结构。成功与失败会在结果区分别展示。</p>
+          </div>
+        </article>
+        <article class="step">
+          <span class="step-num">3</span>
+          <div>
+            <h3>下载 TXT 或 JSON</h3>
+            <p>
+              <strong>下载 TXT</strong>：多行文本，适合第三方卡密平台按行发货。
+              <strong>下载 JSON</strong>：同内容，扩展名为 <code>.json</code>；单账号文件可直接用于 sub2api「导入数据」。
+              多账号时请按行拆成单独文件再导入。
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Local Tools · 单页双功能</span>
+      <span>深色 GitHub 风 · 紫蓝环境光 · 代码优先</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+
+  // ===== GitHub Accelerator =====
+  (function () {
+
+    const input = document.getElementById("ghInput");
+    const outputPanel = document.getElementById("ghOutputPanel");
+    const resultsContainer = document.getElementById("ghResults");
+    const resultCount = document.getElementById("ghResultCount");
+    const convertBtn = document.getElementById("ghConvert");
+    const purgeBtn = document.getElementById("ghPurge");
+    const resetBtn = document.getElementById("ghReset");
+    const toast = document.getElementById("toast");
+    const sampleUrl = "https://github.com/octocat/Hello-World/blob/master/README.md";
+    let toastTimer;
+
+    // Toast Notification
+    function notify(message) {
+      window.clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("show");
+      toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    // ------------------ URL 类型检查 ------------------
+    function parseUrlSafely(url) {
+      try {
+        return new URL(url);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function isJsDelivrSupportedGitHubInput(url) {
+      const parsed = parseUrlSafely(url);
+      if (!parsed) return false;
+      return parsed.hostname === 'raw.githubusercontent.com' ||
+             (parsed.hostname === 'github.com' && ( /\/raw\//.test(parsed.pathname) || /\/blob\//.test(parsed.pathname) ));
+    }
+
+    function isGhfastSupportedUrl(url) {
+        const parsed = parseUrlSafely(url);
+        if (!parsed) return false;
+        if (parsed.hostname === 'raw.githubusercontent.com') return true;
+        if (parsed.hostname === 'gist.github.com' || parsed.hostname === 'gist.githubusercontent.com') return true;
+        if (parsed.hostname === 'github.com') {
+            const pathname = parsed.pathname;
+            return /\/[^/]+\/[^/]+/.test(pathname);
+        }
+        if (parsed.hostname.endsWith('.github.io')) return true; 
+        return false;
+    }
+
+    function isCdnInput(url) {
+      const parsed = parseUrlSafely(url);
+      if (!parsed) return false;
+      return ['cdn.jsdelivr.net', 'fastly.jsdelivr.net', 'cdn.jsdmirror.com'].includes(parsed.hostname);
+    }
+    
+    function isSupportedUrl(url) {
+      return isJsDelivrSupportedGitHubInput(url) || isGhfastSupportedUrl(url) || isCdnInput(url);
+    }
+    
+    function isJsDelivrUrl(url) {
+      const parsed = parseUrlSafely(url);
+      if (!parsed) return false;
+      return parsed.hostname === 'cdn.jsdelivr.net' || parsed.hostname === 'fastly.jsdelivr.net';
+    }
+
+    function isJsdMirrorUrl(url) {
+      const parsed = parseUrlSafely(url);
+      if (!parsed) return false;
+      return parsed.hostname === 'cdn.jsdmirror.com';
+    }
+
+    // ------------------ 解析函数 ------------------
+    function parseGitHubParts(url) {
+      const parsed = parseUrlSafely(url);
+      if (!parsed) return null;
+      let pathname = parsed.pathname;
+      if (parsed.hostname === 'github.com') {
+        if (pathname.includes('/refs/heads/')) pathname = pathname.replace('/refs/heads/', '/');
+        if (/\/raw\//.test(pathname)) pathname = pathname.replace('/raw/', '/');
+        else if (/\/blob\//.test(pathname)) pathname = pathname.replace('/blob/', '/');
+        else return null;
+      }
+      const parts = pathname.slice(1).split('/');
+      if (parts.length < 4) return null; 
+      const [user, repo, ref, ...filePathArr] = parts;
+      if (!user || !repo || !ref || filePathArr.length === 0) return null;
+      return { user, repo, ref, filePathArr };
+    }
+
+    function parseCdnParts(url) {
+      const parsed = parseUrlSafely(url);
+      if (!parsed) return null;
+      if (!['cdn.jsdelivr.net', 'fastly.jsdelivr.net', 'cdn.jsdmirror.com'].includes(parsed.hostname)) return null;
+      let pathname = parsed.pathname;
+      if (!pathname.startsWith('/gh/')) return null;
+      const ghParts = pathname.slice(4).split('/');
+      if (ghParts.length < 3) return null;
+      const user = ghParts[0];
+      const repoRef = ghParts[1];
+      const repoRefSplit = repoRef.split('@');
+      if (repoRefSplit.length !== 2) return null;
+      const [repo, ref] = repoRefSplit;
+      const filePathArr = ghParts.slice(2);
+      if (filePathArr.length === 0) return null;
+      return { user, repo, ref, filePathArr };
+    }
+
+    // ------------------ URL 生成函数 ------------------
+    function generateCdnUrls(inputUrl) {
+      const results = [];
+      
+      // 1. 如果是 CDN 链接 (反向解析)
+      if (isCdnInput(inputUrl)) {
+        const parts = parseCdnParts(inputUrl);
+        if (parts) {
+            const { user, repo, ref, filePathArr } = parts;
+            const rawUrl = `https://raw.githubusercontent.com/${user}/${repo}/${ref}/${filePathArr.join('/')}`;
+            const blobUrl = `https://github.com/${user}/${repo}/blob/${ref}/${filePathArr.join('/')}`;
+            results.push(
+                { label: '📁 GitHub Raw', url: rawUrl, hint: '原始 Raw 链接', type: 'github' },
+                { label: '🔗 GitHub Blob', url: blobUrl, hint: '原始 Blob 查看链接', type: 'github' }
+            );
+        }
+        return results.length > 0 ? results : null;
+      }
+
+      // 2. GitHub 静态资源转换
+      if (isJsDelivrSupportedGitHubInput(inputUrl)) {
+        const parts = parseGitHubParts(inputUrl);
+        if (parts) {
+            const { user, repo, ref, filePathArr } = parts;
+            const base = `${user}/${repo}@${ref}/${filePathArr.join('/')}`;
+            results.push(
+                { label: '✅ 🇨🇳 cdn.jsdmirror.com', url: `https://cdn.jsdmirror.com/gh/${base}`, hint: '国内镜像', type: 'cdn' },
+                { label: '🔥 fastly.jsdelivr.net', url: `https://fastly.jsdelivr.net/gh/${base}`, hint: '海外优选', type: 'cdn' },
+                { label: '🌐 cdn.jsdelivr.net', url: `https://cdn.jsdelivr.net/gh/${base}`, hint: '中国大陆推荐', type: 'cdn' }
+            );
+        }
+      }
+
+      // 3. ghfast.top 代理
+      if (isGhfastSupportedUrl(inputUrl)) {
+          results.push({ label: '🚀 ghfast.top 代理', url: `https://ghfast.top/${inputUrl}`, hint: '全能加速代理', type: 'ghfast' });
+      }
+      
+      if (results.length > 0) return results;
+      return null;
+    }
+
+    // 从标签中提取名称函数
+    function getNameFromLabel(label) {
+      return label.replace(/[📁🔗✅🇨🇳🔥🌐🚀]/g, '').trim();
+    }
+
+    // 复制URL函数
+    async function copyUrl(url, button) {
+      try {
+        await navigator.clipboard.writeText(url);
+        notify('📋 链接已复制');
+        
+        if (button) {
+          const originalText = button.textContent;
+          button.textContent = '已复制';
+          button.style.background = 'var(--green)';
+          button.style.color = '#fff';
+          button.style.borderColor = 'var(--green)';
+          
+          setTimeout(() => {
+            button.textContent = originalText;
+            button.style.background = '';
+            button.style.color = '';
+            button.style.borderColor = '';
+          }, 2000);
+        }
+      } catch (err) {
+        notify('❌ 复制失败，请手动选择复制');
+      }
+    }
+
+    function makeResultCard(originalUrl, results) {
+      const card = document.createElement("article");
+      card.className = "result-card";
+
+      if (originalUrl) {
+        const sourceEl = document.createElement("div");
+        sourceEl.className = "source-url";
+        sourceEl.textContent = originalUrl;
+        card.appendChild(sourceEl);
+      }
+
+      results.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "result-item";
+
+        const top = document.createElement("div");
+        top.className = "result-row";
+
+        const title = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "result-name";
+        name.textContent = getNameFromLabel(item.label);
+        const hint = document.createElement("div");
+        hint.className = "result-hint";
+        hint.textContent = item.hint;
+        title.append(name, hint);
+
+        const copy = document.createElement("button");
+        copy.className = "copy";
+        copy.type = "button";
+        copy.textContent = "复制";
+        copy.addEventListener("click", () => copyUrl(item.url, copy));
+
+        const urlEl = document.createElement("div");
+        urlEl.className = "url";
+        urlEl.textContent = item.url;
+        urlEl.addEventListener("click", () => copyUrl(item.url));
+
+        top.append(title, copy);
+        row.append(top, urlEl);
+        card.appendChild(row);
+      });
+
+      return card;
+    }
+
+    function hideOutput() {
+      outputPanel.hidden = true;
+      resultsContainer.innerHTML = "";
+      resultCount.textContent = "0 RESULTS";
+    }
+
+    function showOutput() {
+      outputPanel.hidden = false;
+    }
+
+    function performConvert() {
+      const urls = input.value.split('\n').map(url => url.trim()).filter(url => url);
+      if (!urls.length) {
+        hideOutput();
+        notify('请输入至少一个链接');
+        return;
+      }
+      
+      let allResults = []; 
+      let invalidUrls = [];
+      
+      urls.forEach((url, index) => {
+        if (!isSupportedUrl(url)) { 
+          invalidUrls.push(`链接 ${index + 1}`); 
+          return; 
+        }
+        const results = generateCdnUrls(url);
+        if (results) allResults.push({ originalUrl: url, results });
+        else invalidUrls.push(`链接 ${index + 1}`);
+      });
+      
+      if (!allResults.length) {
+        hideOutput();
+        notify('没有有效的链接可以转换');
+        return;
+      }
+      
+      resultsContainer.innerHTML = '';
+      
+      allResults.forEach(({ originalUrl, results }) => {
+        const card = makeResultCard(originalUrl, results);
+        resultsContainer.appendChild(card);
+      });
+      
+      resultCount.textContent = `${allResults.length} RESULTS`;
+      showOutput();
+      
+      if (invalidUrls.length) {
+        notify(`✅ 成功转换 ${allResults.length} 个（跳过 ${invalidUrls.length} 个不支持）`);
+      } else {
+        notify(`✅ 成功转换 ${allResults.length} 个链接`);
+      }
+
+      const top = resultsContainer.getBoundingClientRect().top + window.pageYOffset - 96;
+      window.scrollTo({ top, behavior: "smooth" });
+    }
+
+    async function purgeUrls(urls) {
+      let purgedCount = 0; let skippedCount = 0; const purgePromises = [];
+      for (const url of urls) {
+        try {
+          const parsed = parseUrlSafely(url);
+          if (parsed && parsed.hostname === 'cdn.jsdelivr.net' && !url.includes('purge.jsdelivr.net')) {
+            const purgeUrl = url.replace(/^(https:\/\/)cdn\.jsdelivr\.net/, '$1purge.jsdelivr.net');
+            const promise = fetch(purgeUrl, { method: 'GET' }).then(res => { if (res.ok) purgedCount++; });
+            purgePromises.push(promise);
+          } else { skippedCount++; }
+        } catch (err) { skippedCount++; }
+      }
+      if (purgePromises.length === 0) {
+        notify(skippedCount > 0 ? `无支持缓存类型（跳过 ${skippedCount} 个）` : '没有可刷新缓存');
+        return;
+      }
+      
+      const originalText = purgeBtn.textContent;
+      purgeBtn.textContent = '正在刷新...';
+      purgeBtn.disabled = true;
+      
+      try {
+        await Promise.allSettled(purgePromises);
+        notify(`刷新完成！已触发 ${purgedCount} 个缓存刷新${skippedCount > 0 ? `（跳过 ${skippedCount} 个）` : ''}`);
+      } catch (error) {
+        notify('刷新缓存时出错');
+      } finally {
+        purgeBtn.textContent = originalText;
+        purgeBtn.disabled = false;
+      }
+    }
+
+    async function performPurge() {
+      let urls = [];
+      if (!outputPanel.hidden) {
+        const urlElements = document.querySelectorAll('.url');
+        urls = Array.from(urlElements).map(el => el.textContent.trim()).filter(url => isJsDelivrUrl(url) || isJsdMirrorUrl(url));
+      } else {
+        urls = input.value.split('\n').map(url => url.trim()).filter(url => url);
+      }
+      
+      if (!urls.length) {
+        notify('没有发现链接');
+        return;
+      }
+      let supportedUrls = urls.filter(url => isJsDelivrUrl(url) || isJsdMirrorUrl(url));
+      if (!supportedUrls.length) {
+        notify('没有可刷新的 jsDelivr 缓存链接');
+        return;
+      }
+      await purgeUrls(supportedUrls);
+    }
+
+    function resetAll() {
+      input.value = "";
+      hideOutput();
+      input.focus({ preventScroll: true });
+      notify("🔄 已清空输入和结果");
+    }
+
+    convertBtn.addEventListener("click", performConvert);
+    purgeBtn.addEventListener("click", performPurge);
+    resetBtn.addEventListener("click", resetAll);
+    
+
+    input.addEventListener("keydown", event => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        event.preventDefault();
+        performConvert();
+      }
+    });
+    
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'k') {
+            e.preventDefault();
+            resetAll();
+        }
+      }
+    });
+
+    input.addEventListener("input", () => {
+      if (!input.value.trim()) hideOutput();
+    });
+  
+    window.__ghPerformConvert = typeof performConvert === 'function' ? performConvert : null;
+  })();
+
+
+  // ===== JSON Cards =====
+  (function () {
+
+    const drop = document.getElementById("jsonDrop");
+    const fileInput = document.getElementById("jsonFile");
+    const outputPanel = document.getElementById("jsonOutputPanel");
+    const resultsContainer = document.getElementById("jsonResults");
+    const resultCount = document.getElementById("jsonResultCount");
+    const convertBtn = document.getElementById("jsonConvert");
+    const resetBtn = document.getElementById("jsonReset");
+    const toast = document.getElementById("toast");
+    const keepNewline = document.getElementById("jsonKeepNewline");
+    const suffix = document.getElementById("jsonSuffix");
+    let toastTimer;
+    let items = [];
+
+    function notify(message) {
+      window.clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("show");
+      toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    function deepEqual(a, b) {
+      if (a === b) return true;
+      if (typeof a !== typeof b) return false;
+      if (a && b && typeof a === "object") {
+        if (Array.isArray(a) !== Array.isArray(b)) return false;
+        if (Array.isArray(a)) {
+          if (a.length !== b.length) return false;
+          for (let i = 0; i < a.length; i++) if (!deepEqual(a[i], b[i])) return false;
+          return true;
+        }
+        const ka = Object.keys(a), kb = Object.keys(b);
+        if (ka.length !== kb.length) return false;
+        for (const k of ka) {
+          if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+          if (!deepEqual(a[k], b[k])) return false;
+        }
+        return true;
+      }
+      return Number.isNaN(a) && Number.isNaN(b);
+    }
+
+
+    function isPlainObject(v) {
+      return !!v && typeof v === "object" && !Array.isArray(v);
+    }
+
+    const SUPPORTED_PACKAGE_TYPES = ["sub2api-data", "sub2api-bundle"];
+
+    /**
+     * Parse file text: standard JSON object/array, or NDJSON (one JSON per line).
+     * NDJSON may be bare accounts or already-wrapped sub2api mini-packages.
+     */
+    function parseRawJson(raw) {
+      const text = String(raw || "").replace(/^\uFEFF/, "").trim();
+      if (!text) throw new Error("文件为空");
+
+      try {
+        return JSON.parse(text);
+      } catch (firstErr) {
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length <= 1) {
+          throw new Error("JSON 解析失败：" + (firstErr && firstErr.message ? firstErr.message : String(firstErr)));
+        }
+
+        const accounts = [];
+        const proxies = [];
+        let type = "sub2api-data";
+        let version = 1;
+        let exported_at = "";
+
+        for (let i = 0; i < lines.length; i++) {
+          let obj;
+          try {
+            obj = JSON.parse(lines[i]);
+          } catch (lineErr) {
+            throw new Error(
+              "第 " + (i + 1) + " 行不是合法 JSON：" +
+              (lineErr && lineErr.message ? lineErr.message : String(lineErr))
+            );
+          }
+
+          if (Array.isArray(obj)) {
+            const objs = obj.filter(isPlainObject);
+            if (!objs.length) throw new Error("第 " + (i + 1) + " 行数组为空或元素不是对象");
+            accounts.push.apply(accounts, objs);
+            continue;
+          }
+
+          if (!isPlainObject(obj)) {
+            throw new Error("第 " + (i + 1) + " 行必须是对象或数组");
+          }
+
+          // Already a sub2api package line
+          if (Array.isArray(obj.accounts)) {
+            const objs = obj.accounts.filter(isPlainObject);
+            if (!objs.length) throw new Error("第 " + (i + 1) + " 行 accounts 为空");
+            accounts.push.apply(accounts, objs);
+            if (Array.isArray(obj.proxies)) {
+              for (let p = 0; p < obj.proxies.length; p++) {
+                if (isPlainObject(obj.proxies[p])) proxies.push(obj.proxies[p]);
+              }
+            }
+            if (obj.type) type = String(obj.type);
+            if (typeof obj.version === "number") version = obj.version;
+            if (obj.exported_at) exported_at = String(obj.exported_at);
+            continue;
+          }
+
+          // Bare account object (legacy card format)
+          accounts.push(obj);
+        }
+
+        if (!accounts.length) throw new Error("NDJSON 中未找到有效账号");
+
+        return {
+          type: type,
+          version: version,
+          exported_at: exported_at || undefined,
+          proxies: proxies,
+          accounts: accounts,
+          _from_ndjson: true
+        };
+      }
+    }
+
+    /**
+     * Extract account list from common export shapes:
+     * - { type: "sub2api-data", accounts: [...] }  (sub2api / grokcli-2api)
+     * - { type: "cliproxyapi-auth-bundle", accounts: [...] }
+     * - { accounts: [...] }
+     * - [ {...}, {...} ]
+     * - single account object
+     */
+    function extractAccounts(data) {
+      if (Array.isArray(data)) {
+        const objs = data.filter(isPlainObject);
+        if (objs.length) {
+          return {
+            mode: "array",
+            accounts: objs,
+            meta: { type: "sub2api-data", version: 1, proxies: [] }
+          };
+        }
+        throw new Error("根数组为空或元素不是对象");
+      }
+      if (!isPlainObject(data)) {
+        throw new Error("根节点必须是对象或数组");
+      }
+
+      // Prefer accounts array when present (sub2api-data / cliproxy / generic)
+      if (Array.isArray(data.accounts)) {
+        const objs = data.accounts.filter(isPlainObject);
+        if (!objs.length) throw new Error("accounts 数组为空或没有有效账号对象");
+        return {
+          mode: "accounts",
+          accounts: objs,
+          meta: {
+            type: data.type || "sub2api-data",
+            version: data.version,
+            count: data.count,
+            exported_at: data.exported_at,
+            proxies: Array.isArray(data.proxies) ? data.proxies.filter(isPlainObject) : []
+          }
+        };
+      }
+
+      // Whole object as one bare account (legacy one-line card)
+      return {
+        mode: "single",
+        accounts: [data],
+        meta: { type: "sub2api-data", version: 1, proxies: [] }
+      };
+    }
+
+    function normalizePackageType(type) {
+      const t = type == null ? "" : String(type);
+      if (SUPPORTED_PACKAGE_TYPES.indexOf(t) >= 0) return t;
+      return "sub2api-data";
+    }
+
+    function normalizePackageVersion(version) {
+      // Backend accepts 0 (unset) or 1; always emit 1 for explicit importable cards
+      return 1;
+    }
+
+    function isoNow() {
+      return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    }
+
+    /**
+     * Keep only proxies referenced by this account (via proxy_key).
+     * If no proxy_key, return [] so import still passes "proxies is required".
+     */
+    function pickProxiesForAccount(account, allProxies) {
+      if (!Array.isArray(allProxies) || !allProxies.length) return [];
+      const key = account && account.proxy_key;
+      if (key == null || key === "") return [];
+      const keyStr = String(key);
+      return allProxies.filter(function (p) {
+        return p && String(p.proxy_key || "") === keyStr;
+      });
+    }
+
+    /** Decode JWT payload (middle segment) without verifying signature. */
+    function decodeJwtPayload(token) {
+      try {
+        const parts = String(token || "").split(".");
+        if (parts.length < 2) return null;
+        let b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const json = atob(b64);
+        return JSON.parse(json);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function toUnixSeconds(value) {
+      if (value == null || value === "") return null;
+      if (typeof value === "number" && isFinite(value) && value > 0) {
+        // ms vs s heuristic
+        return value > 1e12 ? Math.floor(value / 1000) : Math.floor(value);
+      }
+      if (typeof value === "string") {
+        const s = value.trim();
+        if (/^\d+$/.test(s)) {
+          const n = parseInt(s, 10);
+          return n > 1e12 ? Math.floor(n / 1000) : n;
+        }
+        const ms = Date.parse(s);
+        if (!isNaN(ms)) return Math.floor(ms / 1000);
+      }
+      return null;
+    }
+
+    function unixToRfc3339(unixSec) {
+      return new Date(unixSec * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+    }
+
+    /**
+     * Enrich account so sub2api Grok OAuth can use access_token without forced refresh.
+     *
+     * Critical: sub2api reads credentials.expires_at (NOT top-level expires_at).
+     * grokcli-2api exports often only set account-level expires_at. Missing
+     * credentials.expires_at → NeedsRefresh always true → refresh_token call.
+     * If RT is rotated/revoked, import "succeeds" but usage fails with
+     * GROK_OAUTH_TOKEN_REFRESH_FAILED / invalid_grant.
+     */
+    function enrichAccountForSub2api(account) {
+      const acc = JSON.parse(JSON.stringify(account));
+      if (!isPlainObject(acc.credentials)) acc.credentials = {};
+      const creds = acc.credentials;
+      const platform = String(acc.platform || "").toLowerCase();
+      const type = String(acc.type || "").toLowerCase();
+
+      if (platform === "grok" && (type === "oauth" || type === "")) {
+        const jwt = decodeJwtPayload(creds.access_token);
+
+        // 1) credentials.expires_at — required to avoid forced refresh
+        if (creds.expires_at == null || creds.expires_at === "") {
+          let expUnix = toUnixSeconds(acc.expires_at);
+          if (!expUnix && jwt && typeof jwt.exp === "number") expUnix = jwt.exp;
+          if (expUnix) {
+            // Match official sub2api OAuth export (RFC3339 string)
+            creds.expires_at = unixToRfc3339(expUnix);
+          }
+        }
+
+        // 2) client_id — refresh uses credentials.client_id, else default
+        if (!creds.client_id && jwt) {
+          const cid = jwt.client_id || (typeof jwt.aud === "string" ? jwt.aud : null);
+          if (cid) creds.client_id = cid;
+        }
+
+        // 3) base_url — official OAuth path stores CLI gateway
+        if (!creds.base_url) {
+          creds.base_url = "https://cli-chat-proxy.grok.com/v1";
+        }
+
+        if (!creds.token_type) {
+          creds.token_type = "Bearer";
+        }
+
+        // Keep account-level expires_at for UI / auto-pause
+        if (acc.expires_at == null || acc.expires_at === "") {
+          const fromCred = toUnixSeconds(creds.expires_at);
+          if (fromCred) acc.expires_at = fromCred;
+          else if (jwt && typeof jwt.exp === "number") acc.expires_at = jwt.exp;
+        }
+      }
+
+      return acc;
+    }
+
+    /**
+     * Build one importable sub2api DataPayload for a single account (minified one-liner).
+     * Matches backend validateDataHeader + frontend isValidDataPayload.
+     */
+    function wrapAsSub2apiPackage(account, meta) {
+      const m = meta || {};
+      const pkg = {
+        type: normalizePackageType(m.type),
+        version: normalizePackageVersion(m.version),
+        exported_at: m.exported_at ? String(m.exported_at) : isoNow(),
+        proxies: pickProxiesForAccount(account, m.proxies),
+        accounts: [account]
+      };
+      return pkg;
+    }
+
+    function assertImportablePackage(pkg, expectedAccount) {
+      if (!isPlainObject(pkg)) throw new Error("包装结果不是对象");
+      if (SUPPORTED_PACKAGE_TYPES.indexOf(pkg.type) < 0) {
+        throw new Error("包装后 type 非法：" + pkg.type);
+      }
+      if (pkg.version !== 0 && pkg.version !== 1) {
+        throw new Error("包装后 version 非法：" + pkg.version);
+      }
+      if (!Array.isArray(pkg.proxies)) {
+        throw new Error("包装后缺少 proxies 数组");
+      }
+      if (!Array.isArray(pkg.accounts) || pkg.accounts.length !== 1) {
+        throw new Error("包装后 accounts 必须恰好 1 个账号");
+      }
+      if (!deepEqual(pkg.accounts[0], expectedAccount)) {
+        throw new Error("语义校验失败：账号对象包装前后不一致");
+      }
+      if (!isPlainObject(pkg.accounts[0])) {
+        throw new Error("账号对象无效");
+      }
+      // Grok OAuth cards must carry credentials.expires_at or sub2api forces refresh
+      const a = pkg.accounts[0];
+      if (String(a.platform || "").toLowerCase() === "grok" &&
+          String(a.type || "").toLowerCase() === "oauth") {
+        const creds = a.credentials || {};
+        if (creds.expires_at == null || creds.expires_at === "") {
+          throw new Error("Grok OAuth 缺少 credentials.expires_at，导入后会强制刷新 token");
+        }
+        if (!creds.access_token) {
+          throw new Error("Grok OAuth 缺少 credentials.access_token");
+        }
+        if (!creds.refresh_token) {
+          throw new Error("Grok OAuth 缺少 credentials.refresh_token");
+        }
+      }
+    }
+
+    /**
+     * Convert raw JSON text → multi-line NDJSON.
+     * Each line = full sub2api-data package with exactly one account (importable + card-friendly).
+     */
+    function convertPayload(raw) {
+      const data = parseRawJson(raw);
+      const extracted = extractAccounts(data);
+      const meta = extracted.meta || { type: "sub2api-data", version: 1, proxies: [] };
+
+      // Prefer proxies from root even if extract path missed them
+      if ((!meta.proxies || !meta.proxies.length) && isPlainObject(data) && Array.isArray(data.proxies)) {
+        meta.proxies = data.proxies.filter(isPlainObject);
+      }
+
+      const lines = extracted.accounts.map(function (acc) {
+        // Enrich then wrap: Grok needs credentials.expires_at etc.
+        const enriched = enrichAccountForSub2api(acc);
+        const pkg = wrapAsSub2apiPackage(enriched, meta);
+        const line = JSON.stringify(pkg);
+        const again = JSON.parse(line);
+        assertImportablePackage(again, enriched);
+        if (line.indexOf("\n") >= 0 || line.indexOf("\r") >= 0) {
+          throw new Error("单条数据包序列化后含换行，异常");
+        }
+        return line;
+      });
+
+      const text = lines.join("\n");
+      const typeLabel = normalizePackageType(meta.type);
+      return {
+        text: text,
+        count: lines.length,
+        mode: extracted.mode,
+        typeLabel: typeLabel,
+        lines: lines
+      };
+    }
+
+    /**
+     * @param {string} name original filename
+     * @param {"txt"|"json"} format
+     */
+    function outName(name, format) {
+      const base = String(name || "sub2api-cards")
+        .replace(/\.(json|txt)$/i, "");
+      const tag = suffix.checked ? "-cards" : "";
+      const ext = format === "json" ? ".json" : ".txt";
+      return base + tag + ext;
+    }
+
+    /**
+     * @param {string} filename
+     * @param {string} text
+     * @param {"txt"|"json"} format
+     */
+    function downloadText(filename, text, format) {
+      const mime = format === "json"
+        ? "application/json;charset=utf-8"
+        : "text/plain;charset=utf-8";
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function downloadOne(it, format) {
+      if (!it || !it.output) return;
+      const filename = outName(it.name, format);
+      downloadText(filename, buildDownloadBody(it), format);
+      notify("已开始下载 " + filename + "（" + it.accountCount + " 条）");
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateButtons() {
+      const has = items.length > 0;
+      convertBtn.disabled = !has;
+      resetBtn.disabled = !has;
+    }
+
+    function renderResults() {
+      if (!items.length) {
+        outputPanel.hidden = true;
+        resultsContainer.innerHTML = "";
+        resultCount.textContent = "0 RESULTS";
+        updateButtons();
+        return;
+      }
+
+      outputPanel.hidden = false;
+      let ok = 0, fail = 0, pending = 0;
+      resultsContainer.innerHTML = items.map((it, idx) => {
+        if (it.status === "ok") ok++;
+        else if (it.status === "error") fail++;
+        else pending++;
+
+        const badge = it.status === "ok"
+          ? '<span class="badge ok">OK</span>'
+          : it.status === "error"
+            ? '<span class="badge err">ERROR</span>'
+            : '<span class="badge pending">PENDING</span>';
+
+        const hintClass = it.status === "ok" ? "ok" : it.status === "error" ? "err" : "";
+        const hint = it.status === "ok"
+          ? ("拆出 " + it.accountCount + " 条可回导卡密 · " + (it.typeLabel || it.mode || "") + " · " + it.origBytes + " → " + it.outBytes + " bytes")
+          : (it.msg || (it.size + " bytes"));
+
+        const preview = it.status === "ok"
+          ? ('<div class="preview-box">' + escapeHtml(String(it.output)) + "</div>")
+          : "";
+
+        const actions = it.status === "ok"
+          ? (
+              '<button class="copy is-primary" type="button" data-copy="' + idx + '">一键复制</button>' +
+              '<button class="copy" type="button" data-dl-txt="' + idx + '">下载 TXT</button>' +
+              '<button class="copy" type="button" data-dl-json="' + idx + '">下载 JSON</button>'
+            )
+          : "";
+
+        const cardClass = it.status === "error" ? "is-error" : it.status === "pending" ? "is-pending" : "";
+
+        return (
+          '<article class="result-card ' + cardClass + '">' +
+            '<div class="result-row">' +
+              '<div class="result-head">' +
+                '<div class="result-meta">' +
+                  '<div class="result-name">' + escapeHtml(it.name) + "</div>" +
+                  '<div class="result-hint ' + hintClass + '">' + escapeHtml(hint) + "</div>" +
+                "</div>" +
+                '<div class="action-cluster">' +
+                  badge +
+                  actions +
+                "</div>" +
+              "</div>" +
+              preview +
+            "</div>" +
+          "</article>"
+        );
+      }).join("");
+
+      resultCount.textContent =
+        items.length + " RESULTS · OK " + ok + " · FAIL " + fail +
+        (pending ? (" · PENDING " + pending) : "");
+      updateButtons();
+
+      resultsContainer.querySelectorAll("[data-dl-txt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          downloadOne(items[Number(btn.getAttribute("data-dl-txt"))], "txt");
+        });
+      });
+      resultsContainer.querySelectorAll("[data-dl-json]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          downloadOne(items[Number(btn.getAttribute("data-dl-json"))], "json");
+        });
+      });
+
+      resultsContainer.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const i = Number(btn.getAttribute("data-copy"));
+          const it = items[i];
+          if (!it || !it.output) return;
+          const body = buildDownloadBody(it);
+
+          async function copyText(value) {
+            // Prefer Clipboard API when available (https / localhost)
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+              try {
+                await navigator.clipboard.writeText(value);
+                return true;
+              } catch (_) {
+                // fall through to textarea fallback (common on file://)
+              }
+            }
+            const ta = document.createElement("textarea");
+            ta.value = value;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.top = "0";
+            ta.style.left = "0";
+            ta.style.width = "1px";
+            ta.style.height = "1px";
+            ta.style.padding = "0";
+            ta.style.border = "none";
+            ta.style.outline = "none";
+            ta.style.boxShadow = "none";
+            ta.style.background = "transparent";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, value.length);
+            let ok = false;
+            try {
+              ok = document.execCommand("copy");
+            } catch (_) {
+              ok = false;
+            }
+            ta.remove();
+            return ok;
+          }
+
+          const ok = await copyText(body);
+          if (ok) {
+            const prev = btn.textContent;
+            btn.textContent = "已复制";
+            notify("已复制 " + it.accountCount + " 条卡密到剪贴板");
+            window.setTimeout(() => { btn.textContent = prev; }, 1600);
+          } else {
+            // last resort: select preview text for manual Cmd/Ctrl+C
+            const card = btn.closest(".result-card");
+            const box = card && card.querySelector(".preview-box");
+            if (box) {
+              const range = document.createRange();
+              range.selectNodeContents(box);
+              const sel = window.getSelection();
+              sel.removeAllRanges();
+              sel.addRange(range);
+            }
+            notify("自动复制失败，已选中结果文本，请按 Cmd/Ctrl+C");
+          }
+        });
+      });
+    }
+
+    async function addFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => {
+        const n = f.name.toLowerCase();
+        return (
+          n.endsWith(".json") ||
+          n.endsWith(".txt") ||
+          (f.type && f.type.includes("json")) ||
+          f.type === "" ||
+          f.type === "text/plain"
+        );
+      });
+      if (!files.length) {
+        notify("请选择 sub2api 导出的 .json 文件");
+        return;
+      }
+      for (const f of files) {
+        const raw = await f.text();
+        items.push({
+          name: f.name,
+          raw: raw,
+          size: f.size,
+          status: "pending",
+          msg: "等待转换",
+          oneline: null,
+          origBytes: f.size,
+          outBytes: 0
+        });
+      }
+      renderResults();
+      notify("已加入 " + files.length + " 个文件");
+    }
+
+    function convertAll() {
+      if (!items.length) return;
+      for (const it of items) {
+        try {
+          const result = convertPayload(it.raw);
+          it.output = result.text;
+          it.accountCount = result.count;
+          it.mode = result.mode;
+          it.typeLabel = result.typeLabel;
+          it.outBytes = new TextEncoder().encode(result.text).length;
+          it.status = "ok";
+          it.msg = result.count + " 个账号 · " + result.typeLabel;
+        } catch (e) {
+          it.output = null;
+          it.accountCount = 0;
+          it.status = "error";
+          it.msg = e && e.message ? e.message : String(e);
+        }
+      }
+      renderResults();
+      const ok = items.filter((i) => i.status === "ok").length;
+      const fail = items.filter((i) => i.status === "error").length;
+      const cards = items.reduce((s, i) => s + (i.accountCount || 0), 0);
+      notify("转换完成：文件成功 " + ok + "，失败 " + fail + "，共 " + cards + " 条卡密");
+    }
+
+    function buildDownloadBody(it) {
+      if (!it || !it.output) return "";
+      return keepNewline.checked
+        ? (it.output.endsWith("\n") ? it.output : it.output + "\n")
+        : it.output;
+    }
+
+    function resetAll() {
+      items = [];
+      renderResults();
+      notify("已清空");
+    }
+
+    function pickFiles() { fileInput.click(); }
+
+    drop.addEventListener("click", pickFiles);
+    drop.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickFiles(); }
+    });
+    window.__jsonPickFiles = pickFiles;
+    fileInput.addEventListener("change", () => {
+      addFiles(fileInput.files);
+      fileInput.value = "";
+    });
+
+    ["dragenter", "dragover"].forEach((ev) => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        drop.classList.add("drag");
+      });
+    });
+    ["dragleave", "drop"].forEach((ev) => {
+      drop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        drop.classList.remove("drag");
+      });
+    });
+    drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
+
+    convertBtn.addEventListener("click", convertAll);
+    resetBtn.addEventListener("click", resetAll);
+
+    renderResults();
+  
+  })();
+
+
+  // ===== Mode switcher =====
+  (function () {
+    const modes = {
+      github: {
+        pill: "GitHub 暗紫渐变 · CDN 转换工具",
+        title: "GitHub 资源加速器",
+        subtitle: "粘贴 GitHub Raw、Blob、Gist 或已转换的 CDN 地址，一次生成可复制的加速链接。适合下载脚本、静态资源、版本清单和开源项目依赖。",
+        panel: "modeGithub",
+        desc: "descGithub",
+        steps: "stepsGithub",
+      },
+      json: {
+        pill: "sub2api 专用 · 可回导卡密 · 本地处理",
+        title: "sub2api JSON 转卡密",
+        subtitle: "专为 sub2api 设计：上传后台导出的 sub2api-data JSON，按账号拆成一行一包。每行仍是完整可导入数据包（type / proxies / accounts），可发卡也可导回 sub2api。支持下载 TXT 或 JSON。全程浏览器本地完成。",
+        panel: "modeJson",
+        desc: "descJson",
+        steps: "stepsJson",
+      },
+    };
+
+    const pill = document.getElementById("heroPill");
+    const title = document.getElementById("heroTitle");
+    const subtitle = document.getElementById("heroSubtitle");
+    const buttons = Array.from(document.querySelectorAll("[data-mode]"));
+
+    function setMode(mode) {
+      const cfg = modes[mode];
+      if (!cfg) return;
+      localStorage.setItem("local-tools-mode", mode);
+
+      pill.textContent = cfg.pill;
+      title.textContent = cfg.title;
+      subtitle.textContent = cfg.subtitle;
+
+      buttons.forEach((btn) => {
+        const on = btn.getAttribute("data-mode") === mode;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+
+      document.querySelectorAll(".mode-panel").forEach((el) => {
+        el.hidden = el.id !== cfg.panel;
+      });
+      document.querySelectorAll(".mode-desc").forEach((el) => {
+        el.hidden = el.id !== cfg.desc;
+      });
+      document.querySelectorAll(".mode-steps").forEach((el) => {
+        el.hidden = el.id !== cfg.steps;
+      });
+
+      // focus primary input of mode
+      if (mode === "github") {
+        const input = document.getElementById("ghInput");
+        if (input) setTimeout(() => input.focus({ preventScroll: true }), 0);
+      }
+    }
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => setMode(btn.getAttribute("data-mode")));
+    });
+
+    const saved = localStorage.getItem("local-tools-mode");
+    setMode(saved === "json" ? "json" : "github");
+  })();
+
+  </script>
+<footer class="sitefooter">© 2026 278154.xyz · 个人小站</footer>
+</body>
+</html>

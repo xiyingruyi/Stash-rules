@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>2048 · 数字合并小游戏</title>
+
+  <link href="style/main.css" rel="stylesheet" type="text/css">
+  <link href="style/site.css" rel="stylesheet" type="text/css">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="meta/apple-touch-icon.png">
+  <link rel="apple-touch-startup-image" href="meta/apple-touch-startup-image-640x1096.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)"> <!-- iPhone 5+ -->
+  <link rel="apple-touch-startup-image" href="meta/apple-touch-startup-image-640x920.png"  media="(device-width: 320px) and (device-height: 480px) and (-webkit-device-pixel-ratio: 2)"> <!-- iPhone, retina -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+  <meta name="HandheldFriendly" content="True">
+  <meta name="MobileOptimized" content="320">
+  <meta name="viewport" content="width=device-width, target-densitydpi=160dpi, initial-scale=1.0, maximum-scale=1, user-scalable=no, minimal-ui">
+</head>
+<body>
+<style>
+.siteheader{position:sticky;top:0;z-index:200;backdrop-filter:blur(10px);background:rgba(13,17,23,.78);border-bottom:1px solid #30363d;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif}
+.siteheader .in{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#e6edf3;font-weight:800;font-size:16px;letter-spacing:.02em}
+.brand .logo{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font:800 12px/1 ui-monospace,Menlo,monospace;background:linear-gradient(135deg,#a855f7,#60a5fa 55%,#34d399);box-shadow:0 0 22px rgba(168,85,247,.45)}
+.brand .dim{color:#8b949e;font-weight:600}
+.siteheader nav{margin-left:auto;display:flex;gap:6px}
+.siteheader nav a{padding:7px 16px;border-radius:999px;color:#8b949e;text-decoration:none;font-weight:600;font-size:14px}
+.siteheader nav a:hover{color:#e6edf3;background:#21262d}
+.siteheader nav a.on{color:#fff;background:linear-gradient(135deg,#7c3aed,#2563eb);box-shadow:0 4px 16px rgba(124,58,237,.4)}
+.sitefooter{position:relative;z-index:1;text-align:center;color:#6e7681;font-size:13px;padding:34px 16px 40px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+</style>
+<header class="siteheader"><div class="in"><a class="brand" href="/"><span class="logo">2K</span>278154<span class="dim">.xyz</span></a><nav><a href="/" class="on">2048 游戏</a><a href="/github/">GitHub 工具</a></nav></div></header>
+
+  <div class="container">
+    <div class="heading">
+      <h1 class="title">2048</h1>
+      <div class="scores-container">
+        <div class="score-container">0</div>
+        <div class="best-container">0</div>
+      </div>
+    </div>
+
+    <div class="above-game">
+      <p class="game-intro">合并相同的数字，拼出 <strong>2048</strong> 方块！</p>
+      <a class="restart-button">新对局</a>
+    </div>
+
+    <div class="game-container">
+      <div class="game-message">
+        <p></p>
+        <div class="lower">
+	        <a class="keep-playing-button">继续挑战</a>
+          <a class="retry-button">再来一局</a>
+        </div>
+      </div>
+
+      <div class="grid-container">
+        <div class="grid-row">
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+        </div>
+        <div class="grid-row">
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+        </div>
+        <div class="grid-row">
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+        </div>
+        <div class="grid-row">
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+          <div class="grid-cell"></div>
+        </div>
+      </div>
+
+      <div class="tile-container">
+
+      </div>
+    </div>
+
+    <p class="game-explanation">
+      <strong class="important">玩法：</strong>用<strong>方向键</strong>（手机上滑动屏幕）移动方块，两个数字相同的方块碰到一起就会<strong>合并成一个</strong>！
+    </p>
+    <hr>
+    <p>
+    <strong class="important">说明：</strong>个人小站的在线小游戏，电脑和手机打开都能玩，最高分会保存在浏览器里。
+    </p>
+    <hr>
+    <p>
+    基于开源项目 2048 制作（原作者 Gabriele Cirulli，MIT 协议）。
+    </p>
+  </div>
+
+  <script src="js/bind_polyfill.js"></script>
+  <script src="js/classlist_polyfill.js"></script>
+  <script src="js/animframe_polyfill.js"></script>
+  <script src="js/keyboard_input_manager.js"></script>
+  <script src="js/html_actuator.js"></script>
+  <script src="js/grid.js"></script>
+  <script src="js/tile.js"></script>
+  <script src="js/local_storage_manager.js"></script>
+  <script src="js/game_manager.js"></script>
+  <script src="js/application.js"></script>
+<footer class="sitefooter">© 2026 278154.xyz · 个人小站</footer>
+</body>
+</html>
